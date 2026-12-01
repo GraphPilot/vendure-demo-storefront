@@ -117,17 +117,21 @@ export function apolloOptionsFactory(
                 // If the auth token has been returned by the Vendure
                 // server, we store it in localStorage
                 localStorage.setItem(AUTH_TOKEN_KEY, authHeader);
+            } else if (authHeader === '' && isPlatformBrowser(platformId)) {
+                // An empty header: Vendure did not accept the stored token (an expired session,
+                // or the nightly demo reset). Drop it rather than sending it on every request.
+                localStorage.removeItem(AUTH_TOKEN_KEY);
             }
             return response;
         });
     });
     const middleware = new ApolloLink((operation, forward) => {
-        if (isPlatformBrowser(platformId)) {
+        // Only with a session token. `Bearer null` made Vendure start a new session and answer
+        // with Set-Cookie, so no response could be cached at the edge (CACHE_SKIPPED_SET_COOKIE).
+        const token = isPlatformBrowser(platformId) ? localStorage.getItem(AUTH_TOKEN_KEY) : null;
+        if (token) {
             operation.setContext({
-                headers: new HttpHeaders().set(
-                    'Authorization',
-                    `Bearer ${localStorage.getItem(AUTH_TOKEN_KEY) || null}`,
-                ),
+                headers: new HttpHeaders().set('Authorization', `Bearer ${token}`),
             });
         }
         return forward(operation);
