@@ -1,0 +1,14 @@
+// Static deployment of the storefront (production build, no SSR) as a Cloudflare Worker with
+// static assets. Build first: `npx ng build --configuration=production`, then `npx wrangler deploy`.
+{
+  "name": "vendure-demo-store",
+  "compatibility_date": "2026-11-29",
+  "assets": {
+    "directory": "./dist/browser",
+    // Angular routes (/product/..., /category/...) are client-side: unknown paths get index.html.
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [
+    { "pattern": "vendure-store.graphpilot.io", "custom_domain": true }
+  ]
+}
